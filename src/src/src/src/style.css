@@ -515,3 +515,141 @@ footer p {
     padding: 15px;
   }
 }
+/* ===== إدارة الإعلانات ===== */
+.ads-manager {
+  direction: rtl;
+  min-height: 100vh;
+  padding: 28px;
+  background: #f4f7f5;
+  color: #173c2d;
+}
+
+.ads-manager-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
+}
+
+.ads-manager-header h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.ads-manager button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: 700;
+}
+
+.ads-back {
+  background: #e3eee8;
+  color: #174b35;
+}
+
+.ads-form {
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+  box-shadow: 0 5px 25px #173c2d0d;
+  margin-bottom: 28px;
+}
+
+.ads-form h2 {
+  margin-top: 0;
+}
+
+.ads-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.ads-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.ads-fields input,
+.ads-fields select,
+.ads-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d8e3dc;
+  border-radius: 10px;
+  padding: 13px;
+  background: #fbfdfb;
+  font: inherit;
+  outline: none;
+}
+
+.ads-fields input:focus,
+.ads-fields select:focus,
+.ads-fields textarea:focus {
+  border-color: #198754;
+}
+
+.ads-fields .ads-full {
+  grid-column: 1 / -1;
+}
+
+.ads-save {
+  margin-top: 20px;
+  background: #147b4c;
+  color: white;
+}
+
+.ads-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.ads-item {
+  background: white;
+  border: 1px solid #e5eee8;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 4px 16px #173c2d08;
+}
+
+.ads-item h3 {
+  margin-top: 0;
+}
+
+.ads-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.ads-edit {
+  background: #e8f1ff;
+  color: #245a9b;
+}
+
+.ads-delete {
+  background: #ffebeb;
+  color: #b42318;
+}
+
+@media (max-width: 650px) {
+  .ads-manager {
+    padding: 15px;
+  }
+
+  .ads-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .ads-fields .ads-full {
+    grid-column: auto;
+  }
+}

@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import AdsManager from "./AdsManager";
 
 export default function OwnerDashboard({ onLogout }) {
   const [stats, setStats] = useState({
@@ -8,7 +9,9 @@ export default function OwnerDashboard({ onLogout }) {
     categories: 0,
     news: 0
   });
+
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState("home");
 
   async function loadStats() {
     setLoading(true);
@@ -35,6 +38,17 @@ export default function OwnerDashboard({ onLogout }) {
   async function logout() {
     await supabase.auth.signOut();
     onLogout();
+  }
+
+  if (page === "ads") {
+    return (
+      <AdsManager
+        onBack={() => {
+          setPage("home");
+          loadStats();
+        }}
+      />
+    );
   }
 
   return (
@@ -81,30 +95,56 @@ export default function OwnerDashboard({ onLogout }) {
 
       <section className="dashboard-section">
         <h2>أدوات إدارة التطبيق</h2>
+
         <div className="dashboard-tools">
-          <article>📢 <strong>إدارة الإعلانات</strong>
+          <button
+            className="dashboard-tool"
+            onClick={() => setPage("ads")}
+          >
+            📢
+            <strong>إدارة الإعلانات</strong>
             <p>إضافة وتعديل وحذف الإعلانات.</p>
-          </article>
-          <article>⭐ <strong>إعلانات VIP</strong>
+            <span>فتح الإدارة ←</span>
+          </button>
+
+          <button
+            className="dashboard-tool"
+            onClick={() => setPage("ads")}
+          >
+            ⭐
+            <strong>إعلانات VIP</strong>
             <p>إدارة الإعلانات المميزة.</p>
-          </article>
-          <article>🗂️ <strong>إدارة الأقسام</strong>
+            <span>فتح الإدارة ←</span>
+          </button>
+
+          <article>
+            🗂️
+            <strong>إدارة الأقسام</strong>
             <p>تنظيم أقسام دليل محلة مسير.</p>
           </article>
-          <article>📰 <strong>إدارة الأخبار</strong>
+
+          <article>
+            📰
+            <strong>إدارة الأخبار</strong>
             <p>مراجعة الأخبار ونشرها.</p>
           </article>
-          <article>🖼️ <strong>تصميم الواجهة</strong>
+
+          <article>
+            🖼️
+            <strong>تصميم الواجهة</strong>
             <p>إعداد صور وعناوين الصفحة الرئيسية.</p>
           </article>
-          <article>⚙️ <strong>إعدادات التطبيق</strong>
+
+          <article>
+            ⚙️
+            <strong>إعدادات التطبيق</strong>
             <p>إعدادات الإدارة والتطبيق.</p>
           </article>
         </div>
       </section>
 
       <button className="dashboard-refresh" onClick={loadStats}>
-        تحديث إحصائيات لوحة التحكم ↻
+        تحديث الإحصائيات ↻
       </button>
     </main>
   );

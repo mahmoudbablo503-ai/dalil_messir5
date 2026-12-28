@@ -128,9 +128,15 @@ if (page === "categories") {
 
           <article>
             🗂️
-            <strong>إدارة الأقسام</strong>
-            <p>تنظيم أقسام دليل محلة مسير.</p>
-          </article>
+          <button
+  className="dashboard-tool"
+  onClick={() => setPage("categories")}
+>
+  🗂️
+  <strong>إدارة الأقسام</strong>
+  <p>إضافة وتعديل وتنظيم أقسام التطبيق.</p>
+  <span>فتح الإدارة ←</span>
+</button>
 
           <article>
             📰

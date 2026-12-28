@@ -1,4 +1,4 @@
-
+import CategoriesManager from "./CategoriesManager";
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import AdsManager from "./AdsManager";
@@ -39,18 +39,27 @@ export default function OwnerDashboard({ onLogout }) {
     await supabase.auth.signOut();
     onLogout();
   }
+if (page === "ads") {
+  return (
+    <AdsManager
+      onBack={() => {
+        setPage("home");
+        loadStats();
+      }}
+    />
+  );
+}
 
-  if (page === "ads") {
-    return (
-      <AdsManager
-        onBack={() => {
-          setPage("home");
-          loadStats();
-        }}
-      />
-    );
-  }
-
+if (page === "categories") {
+  return (
+    <CategoriesManager
+      onBack={() => {
+        setPage("home");
+        loadStats();
+      }}
+    />
+  );
+}
   return (
     <main className="owner-dashboard">
       <header className="dashboard-header">

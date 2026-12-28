@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 
 export default function AdsManager({ onBack }) {
   const [ads, setAds] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -13,35 +14,45 @@ export default function AdsManager({ onBack }) {
     title: "",
     description: "",
     phone: "",
-    price: ""
+    price: "",
+    category_id: ""
   });
 
-  async function loadAds() {
+  async function loadData() {
     setLoading(true);
 
-    const { data, error } = await supabase
-      .from("ads")
-      .select("id,title,description,phone,price,created_at")
-      .order("created_at", { ascending: false });
+    const [adsResult, categoriesResult] = await Promise.all([
+      supabase.from("ads")
+        .select("id,title,description,phone,price,created_at")
+        .order("created_at", { ascending: false }),
 
-    if (error) {
-      setMessage("تعذر تحميل الإعلانات: " + error.message);
+      supabase.from("categories")
+        .select("id,name")
+        .eq("is_active", true)
+        .order("sort_order")
+    ]);
+
+    if (adsResult.error) {
+      setMessage("خطأ تحميل الإعلانات: " + adsResult.error.message);
     } else {
-      setAds(data || []);
+      setAds(adsResult.data || []);
+    }
+
+    if (categoriesResult.error) {
+      setMessage("خطأ تحميل الأقسام: " + categoriesResult.error.message);
+    } else {
+      setCategories(categoriesResult.data || []);
     }
 
     setLoading(false);
   }
 
   useEffect(() => {
-    loadAds();
+    loadData();
   }, []);
 
   function updateField(e) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
+    setForm({ ...form, [e.target.name]: e.target.value });
   }
 
   function resetForm() {
@@ -49,7 +60,8 @@ export default function AdsManager({ onBack }) {
       title: "",
       description: "",
       phone: "",
-      price: ""
+      price: "",
+      category_id: ""
     });
     setEditingId(null);
   }
@@ -81,7 +93,7 @@ export default function AdsManager({ onBack }) {
     } else {
       setMessage("تم حفظ الإعلان بنجاح");
       resetForm();
-      await loadAds();
+      await loadData();
     }
 
     setSaving(false);
@@ -93,25 +105,22 @@ export default function AdsManager({ onBack }) {
       title: ad.title || "",
       description: ad.description || "",
       phone: ad.phone || "",
-      price: ad.price == null ? "" : String(ad.price)
+      price: ad.price == null ? "" : String(ad.price),
+      category_id: ""
     });
-
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function deleteAd(id) {
     if (!window.confirm("هل تريد حذف هذا الإعلان؟")) return;
 
-    const { error } = await supabase
-      .from("ads")
-      .delete()
-      .eq("id", id);
+    const { error } = await supabase.from("ads").delete().eq("id", id);
 
     if (error) {
       setMessage("تعذر حذف الإعلان: " + error.message);
     } else {
       setMessage("تم حذف الإعلان");
-      await loadAds();
+      await loadData();
     }
   }
 
@@ -122,7 +131,6 @@ export default function AdsManager({ onBack }) {
           <h1>إدارة الإعلانات 📢</h1>
           <p>إضافة الإعلانات وتعديلها ومراجعتها</p>
         </div>
-
         <button className="ads-back" onClick={onBack}>
           الرجوع للوحة التحكم
         </button>
@@ -134,47 +142,45 @@ export default function AdsManager({ onBack }) {
         <div className="ads-fields">
           <label className="ads-full">
             عنوان الإعلان
-            <input
-              name="title"
-              value={form.title}
-              onChange={updateField}
-              required
-            />
+            <input name="title" value={form.title}
+              onChange={updateField} required />
           </label>
 
           <label className="ads-full">
             وصف الإعلان
-            <textarea
-              name="description"
-              value={form.description}
-              onChange={updateField}
-              rows="4"
-            />
+            <textarea name="description" value={form.description}
+              onChange={updateField} rows="4" />
           </label>
 
           <label>
             رقم الهاتف
-            <input
-              name="phone"
-              value={form.phone}
-              onChange={updateField}
-            />
+            <input name="phone" value={form.phone}
+              onChange={updateField} />
           </label>
 
           <label>
             السعر
-            <input
-              name="price"
-              type="number"
-              min="0"
-              value={form.price}
-              onChange={updateField}
-            />
+            <input name="price" type="number" min="0"
+              value={form.price} onChange={updateField} />
+          </label>
+
+          <label className="ads-full">
+            القسم
+            <select name="category_id" value={form.category_id}
+              onChange={updateField}>
+              <option value="">اختر القسم</option>
+              {categories.map(category => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 
         <button className="ads-save" type="submit" disabled={saving}>
-          {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "نشر الإعلان"}
+          {saving ? "جاري الحفظ..." :
+            editingId ? "حفظ التعديلات" : "نشر الإعلان"}
         </button>
 
         {editingId && (
@@ -189,13 +195,10 @@ export default function AdsManager({ onBack }) {
       <section>
         <h2>الإعلانات الموجودة</h2>
 
-        {loading ? (
-          <p>جاري تحميل الإعلانات...</p>
-        ) : ads.length === 0 ? (
-          <p>لا توجد إعلانات حاليًا.</p>
-        ) : (
+        {loading ? <p>جاري التحميل...</p> :
+          ads.length === 0 ? <p>لا توجد إعلانات حاليًا.</p> :
           <div className="ads-list">
-            {ads.map((ad) => (
+            {ads.map(ad => (
               <article className="ads-item" key={ad.id}>
                 <h3>{ad.title}</h3>
                 <p>{ad.description}</p>
@@ -203,24 +206,15 @@ export default function AdsManager({ onBack }) {
                 <p>السعر: {ad.price ?? "غير محدد"}</p>
 
                 <div className="ads-item-actions">
-                  <button
-                    className="ads-edit"
-                    onClick={() => editAd(ad)}
-                  >
-                    تعديل
-                  </button>
-
-                  <button
-                    className="ads-delete"
-                    onClick={() => deleteAd(ad.id)}
-                  >
-                    حذف
-                  </button>
+                  <button className="ads-edit"
+                    onClick={() => editAd(ad)}>تعديل</button>
+                  <button className="ads-delete"
+                    onClick={() => deleteAd(ad.id)}>حذف</button>
                 </div>
               </article>
             ))}
           </div>
-        )}
+        }
       </section>
     </main>
   );

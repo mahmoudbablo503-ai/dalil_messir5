@@ -1,24 +1,59 @@
+
 import React, { useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import OwnerLogin from "./OwnerLogin";
+import OwnerDashboard from "./OwnerDashboard";
 
 export default function App() {
   const [categories, setCategories] = useState([]);
   const [ads, setAds] = useState([]);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
+  const [showLogin, setShowLogin] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+
+  async function checkOwner() {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+
+    if (!user) {
+      setIsOwner(false);
+      return;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+
+    setIsOwner(
+      ["owner", "admin"].includes(profile?.role)
+    );
+  }
 
   async function loadData() {
-    setLoading(true);
+    const [catResult, adsResult, settingsResult] =
+      await Promise.all([
+        supabase.from("categories")
+          .select("*")
+          .order("sort_order"),
 
-    const [catResult, adsResult, settingsResult] = await Promise.all([
-      supabase.from("categories").select("*").order("sort_order"),
-      supabase.from("ads").select("*").eq("status", "published")
-        .order("created_at", { ascending: false }),
-      supabase.from("app_settings").select("*")
-    ]);
+        supabase.from("ads")
+          .select("*")
+          .eq("status", "published")
+          .order("created_at", { ascending: false }),
 
-    if (!catResult.error) setCategories(catResult.data || []);
-    if (!adsResult.error) setAds(adsResult.data || []);
+        supabase.from("app_settings").select("*")
+      ]);
+
+    if (!catResult.error) {
+      setCategories(catResult.data || []);
+    }
+
+    if (!adsResult.error) {
+      setAds(adsResult.data || []);
+    }
 
     if (!settingsResult.error) {
       const values = {};
@@ -32,6 +67,7 @@ export default function App() {
   }
 
   useEffect(() => {
+    checkOwner();
     loadData();
 
     const channel = supabase
@@ -53,10 +89,24 @@ export default function App() {
       }, loadData)
       .subscribe();
 
+    const { data: authListener } =
+      supabase.auth.onAuthStateChange(() => {
+        checkOwner();
+      });
+
     return () => {
       supabase.removeChannel(channel);
+      authListener.subscription.unsubscribe();
     };
   }, []);
+
+  if (isOwner) {
+    return (
+      <OwnerDashboard
+        onLogout={() => setIsOwner(false)}
+      />
+    );
+  }
 
   return (
     <main className="app">
@@ -68,13 +118,26 @@ export default function App() {
             <p>دليلك الشامل لكل الخدمات</p>
           </div>
         </div>
-        <button className="menu-button" aria-label="القائمة">☰</button>
+
+        <button
+          className="menu-button"
+          onClick={() => setShowLogin(true)}
+        >
+          👑 المالك
+        </button>
       </header>
 
       <section className="hero">
-        <span className="hero-label">أهلاً بك في محلة مسير</span>
-        <h2>{settings.home_title || "كل ما تبحث عنه في مكان واحد"}</h2>
-        <p>{settings.home_subtitle || "اكتشف المحلات والخدمات والإعلانات والأخبار"}</p>
+        <span className="hero-label">
+          أهلاً بك في محلة مسير
+        </span>
+        <h2>
+          {settings.home_title || "كل ما تبحث عنه في مكان واحد"}
+        </h2>
+        <p>
+          {settings.home_subtitle ||
+            "اكتشف المحلات والخدمات والإعلانات والأخبار"}
+        </p>
         <input placeholder="ابحث عن محل أو خدمة..." />
       </section>
 
@@ -84,7 +147,9 @@ export default function App() {
           <span>اكتشف الخدمات</span>
         </div>
 
-        {loading ? <p>جاري تحميل الأقسام...</p> : (
+        {loading ? (
+          <p>جاري تحميل الأقسام...</p>
+        ) : (
           <div className="categories">
             {categories.map(category => (
               <article className="category" key={category.id}>
@@ -101,6 +166,7 @@ export default function App() {
           <h2>إعلانات مميزة VIP</h2>
           <span>الأفضل لك</span>
         </div>
+
         <div className="vip-placeholder">
           <span>⭐</span>
           <h3>الإعلانات المميزة</h3>
@@ -114,11 +180,13 @@ export default function App() {
           <span>{ads.length} إعلان</span>
         </div>
 
-        {loading ? <p>جاري تحميل الإعلانات...</p> : (
+        {loading ? (
+          <p>جاري تحميل الإعلانات...</p>
+        ) : ads.length === 0 ? (
+          <p className="empty">لا توجد إعلانات منشورة حاليًا.</p>
+        ) : (
           <div className="ads">
-            {ads.length === 0 ? (
-              <p className="empty">لا توجد إعلانات منشورة حاليًا.</p>
-            ) : ads.map(ad => (
+            {ads.map(ad => (
               <article className="ad-card" key={ad.id}>
                 <span className="ad-badge">إعلان</span>
                 <h3>{ad.title}</h3>
@@ -134,6 +202,16 @@ export default function App() {
         <strong>دليل محلة مسير</strong>
         <p>دليلك إلى خدمات وأخبار محلة مسير</p>
       </footer>
+
+      {showLogin && (
+        <OwnerLogin
+          onClose={() => setShowLogin(false)}
+          onSuccess={() => {
+            setShowLogin(false);
+            setIsOwner(true);
+          }}
+        />
+      )}
     </main>
   );
 }
